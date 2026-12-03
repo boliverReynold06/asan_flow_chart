@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Emergency Event Flowcharts</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Poppins:wght@400;600&family=Space+Grotesk:wght@400;600&family=Nunito:wght@400;700&family=DM+Serif+Display&family=Lora:wght@400;600&family=JetBrains+Mono:wght@400;700&family=Outfit:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--canvas:#14161b;--line:#8a8f98;--ui:#e8e9ec;--ui2:#a3a7b0;--panel:#1d2027;--fh:'Space Grotesk',sans-serif;--fb:'Inter',sans-serif;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--canvas);color:var(--ui);font-family:var(--fb)}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
+h1{font:600 22px var(--fh);margin:0 0 4px}
+p.sub{margin:0 0 16px;color:var(--ui2);font-size:14px}
+.panel{background:var(--panel);border-radius:12px;padding:14px;margin-bottom:20px;display:grid;gap:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.row b{font:600 13px var(--fh);min-width:70px}
+label.c{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ui2)}
+input[type=color]{width:30px;height:30px;border:0;padding:0;background:none;cursor:pointer;border-radius:6px}
+select,button{font:13px var(--fb);background:var(--canvas);color:var(--ui);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+button:hover{border-color:var(--ui)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ui);outline-offset:2px}
+h2{font:600 16px var(--fh);margin:24px 0 8px}
+.scroll{overflow-x:auto}
+svg{width:100%;height:auto;display:block;min-width:560px}
+svg text{font-family:var(--fb)}
+svg .t{font-family:var(--fh);font-weight:600;font-size:15px}
+svg .s{font-size:12.5px;opacity:.85}
+svg .lane{font-size:13px;fill:var(--ui2)}
+svg .lbl{font-size:12px;fill:var(--ui2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Emergency event flowcharts</h1>
+<p class="sub">Pick a preset or change any color and font. Both diagrams update live.</p>
+<div class="panel">
+  <div class="row"><b>Presets</b><span id="presets" class="row"></span></div>
+  <div class="row"><b>Colors</b><span id="pickers" class="row"></span></div>
+  <div class="row"><b>Fonts</b>
+    <label class="c">Headings <select id="fh"></select></label>
+    <label class="c">Body <select id="fb"></select></label>
+    <button id="dl">Download SVGs</button>
+  </div>
+</div>
+
+<h2>Event flow by role</h2>
+<div class="scroll"><svg id="d1" viewBox="0 0 720 930" role="img" aria-label="Event flow for admin, teacher and student"></svg></div>
+<h2>Distress signal paths</h2>
+<div class="scroll"><svg id="d2" viewBox="0 0 720 530" role="img" aria-label="Distress signal via app or SMS"></svg></div>
+</div>
+
+<script>
+var ROLES=[['admin','Admin'],['teacher','Teacher'],['student','Student'],['alert','Alert'],['auto','Auto'],['sync','Sync'],['neutral','Neutral'],['ink','Start']];
+var PRESETS={
+ 'Original':{admin:'#0c447c',teacher:'#085041',student:'#712b13',alert:'#633806',auto:'#0f6e56',sync:'#3c3489',neutral:'#444441',ink:'#000000',canvas:'#14161b',line:'#8a8f98'},
+ 'Sunset':{admin:'#9d174d',teacher:'#c2410c',student:'#b45309',alert:'#7c2d12',auto:'#be123c',sync:'#581c87',neutral:'#44403c',ink:'#1c1917',canvas:'#1a1214',line:'#a8a29e'},
+ 'Ocean':{admin:'#0e7490',teacher:'#0f766e',student:'#1d4ed8',alert:'#b45309',auto:'#047857',sync:'#312e81',neutral:'#334155',ink:'#0f172a',canvas:'#0b1220',line:'#7c8da6'},
+ 'Candy':{admin:'#fbcfe8',teacher:'#bbf7d0',student:'#fde68a',alert:'#fdba74',auto:'#a5f3fc',sync:'#ddd6fe',neutral:'#e5e7eb',ink:'#374151',canvas:'#fffaf5',line:'#9ca3af',ui:'#1f2937',ui2:'#6b7280',panel:'#f1ebe4'},
+ 'Mono':{admin:'#111111',teacher:'#2b2b2b',student:'#454545',alert:'#5e5e5e',auto:'#3a3a3a',sync:'#1c1c1c',neutral:'#7a7a7a',ink:'#000000',canvas:'#f4f4f2',line:'#555555',ui:'#1a1a1a',ui2:'#5a5a5a',panel:'#e6e6e3'}
+};
+var FONTS=['Inter','Poppins','Space Grotesk','Nunito','Outfit','DM Serif Display','Lora','JetBrains Mono'];
+var cur=Object.assign({},PRESETS.Original,{ui:'#e8e9ec',ui2:'#a3a7b0',panel:'#1d2027'});
+var NS='http://www.w3.org/2000/svg';
+function lum(h){var n=parseInt(h.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;return(.299*r+.587*g+.114*b)/255}
+function apply(){
+  var r=document.documentElement.style;
+  ['canvas','line','ui','ui2','panel'].forEach(function(k){r.setProperty('--'+k,cur[k])});
+  ROLES.forEach(function(x){var k=x[0];r.setProperty('--'+k,cur[k]);r.setProperty('--'+k+'-t',lum(cur[k])>.6?'#1b1b1b':'#ffffff')});
+  ROLES.forEach(function(x){var i=document.getElementById('p_'+x[0]);if(i)i.value=cur[x[0]]});
+  var cv=document.getElementById('p_canvas');if(cv)cv.value=cur.canvas;
+  var ln=document.getElementById('p_line');if(ln)ln.value=cur.line;
+}
+function el(p,n,a,txt){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e}
+function defs(s,id){var d=el(s,'defs',{});var m=el(d,'marker',{id:id,viewBox:'0 0 10 10',refX:'8',refY:'5',markerWidth:'8',markerHeight:'8',orient:'auto-start-reverse'});el(m,'path',{d:'M1 1L8 5L1 9',fill:'none',stroke:'var(--line)','stroke-width':'1.5'})}
+function node(s,x,y,w,h,role,t,sub,rad){
+  var g=el(s,'g',{});
+  el(g,'rect',{x:x,y:y,width:w,height:h,rx:rad||12,fill:'var(--'+role+')'});
+  var c=x+w/2,tc='var(--'+role+'-t)';
+  el(g,'text',{x:c,y:sub?y+h/2-3:y+h/2+5,'text-anchor':'middle',class:'t',fill:tc},t);
+  if(sub)el(g,'text',{x:c,y:y+h/2+16,'text-anchor':'middle',class:'s',fill:tc},sub);
+  return g;
+}
+function path(s,d,id){el(s,'path',{d:d,fill:'none',stroke:'var(--line)','stroke-width':'1.6','marker-end':id?'url(#'+id+')':''})}
+
+function d1(){
+  var s=document.getElementById('d1');s.innerHTML='';defs(s,'a1');
+  var cols=[['admin','Admin',20],['teacher','Teacher',250],['student','Student',480]];
+  var rows=[
+   [['Admin logs in','Supabase Auth'],['Teacher logs in','Supabase Auth'],['Student logs in','Supabase Auth']],
+   [['Starts the event','Name, or name+type'],['Gets notification','On event start only'],['Gets notification','On event start only']],
+   [['Saved to database','Insert row in Supabase'],['Selects section','Assigned classroom'],['Views evac info','Assigned section shown']],
+   [['DB trigger fires','Calls FCM push'],['Goes to evac area','Starts headcount'],['At evac area','Ready to chat/signal']]];
+  cols.forEach(function(c,ci){
+    el(s,'text',{x:c[2]+110,y:22,'text-anchor':'middle',class:'lane'},c[1]);
+    rows.forEach(function(r,ri){
+      var y=40+ri*100;
+      node(s,c[2],y,220,58,c[0],r[ci][0],r[ci][1]);
+      path(s,'M'+(c[2]+110)+' '+(y+58)+'V'+(y+98),'a1');
+    });
+  });
+  el(s,'rect',{x:20,y:440,width:680,height:250,rx:28,fill:'var(--sync)'});
+  el(s,'text',{x:48,y:476,class:'t',fill:'var(--sync-t)'},'Live sync loop');
+  el(s,'text',{x:48,y:498,class:'s',fill:'var(--sync-t)'},'Repeats until admin ends event');
+  node(s,50,530,220,58,'admin','Headcount','Synced live per section',10);
+  node(s,450,530,220,58,'teacher','Team chat','Section-wide messaging',10);
+  node(s,250,620,220,58,'alert','Distress signal','Instant alert to teacher',10);
+  path(s,'M270 559H450','a1');
+  path(s,'M520 588L400 620','a1');
+  path(s,'M290 620L190 588','a1');
+  path(s,'M360 690V738','a1');
+  node(s,200,740,320,64,'admin','Admin dashboard','Live headcount across all sections',10);
+  path(s,'M360 804V848','a1');
+  node(s,200,850,320,64,'neutral','Admin ends event','Apps return to normal, loop stops',10);
+}
+function d2(){
+  var s=document.getElementById('d2');s.innerHTML='';defs(s,'a2');
+  node(s,200,10,320,58,'ink','Student sends distress signal','Two possible paths');
+  path(s,'M360 68V90');path(s,'M170 90H550');path(s,'M170 90V112','a2');path(s,'M550 90V112','a2');
+  node(s,40,112,260,58,'admin','Via app','Taps distress button');
+  node(s,420,112,260,58,'student','Via SMS to teacher','Texts teacher\u2019s phone');
+  path(s,'M170 170V210','a2');path(s,'M550 170V210','a2');
+  node(s,40,210,260,58,'admin','Saved directly to database','Insert row in Supabase');
+  node(s,420,210,260,58,'alert','Checks: is it an SOS?','Teacher reads the SMS');
+  path(s,'M550 268V298');path(s,'M440 298H640');
+  path(s,'M440 298V326','a2');path(s,'M640 298V326','a2');
+  el(s,'text',{x:445,y:316,class:'lbl'},'Yes');el(s,'text',{x:645,y:316,class:'lbl'},'No');
+  node(s,310,326,260,70,'auto','App automatically inserts to app records','(App processes SOS SMS)');
+  node(s,590,326,110,70,'neutral','Ignored','No record');
+  path(s,'M170 268V424H360V452','a2');
+  path(s,'M440 396V424');
+  node(s,200,454,320,58,'sync','App records updated','(Teacher\u2019s list is updated)');
+}
+function build(){
+  var pk=document.getElementById('pickers');
+  ROLES.concat([['canvas','Background'],['line','Arrows']]).forEach(function(x){
+    var l=document.createElement('label');l.className='c';
+    var i=document.createElement('input');i.type='color';i.id='p_'+x[0];i.setAttribute('aria-label',x[1]+' color');
+    i.oninput=function(){cur[x[0]]=i.value;apply()};
+    l.appendChild(i);l.appendChild(document.createTextNode(x[1]));pk.appendChild(l);
+  });
+  var ps=document.getElementById('presets');
+  Object.keys(PRESETS).forEach(function(n){
+    var b=document.createElement('button');b.textContent=n;
+    b.onclick=function(){var p=PRESETS[n];cur=Object.assign({},cur,{ui:'#e8e9ec',ui2:'#a3a7b0',panel:'#1d2027'},p);apply()};
+    ps.appendChild(b);
+  });
+  ['fh','fb'].forEach(function(id,idx){
+    var sel=document.getElementById(id);
+    FONTS.forEach(function(f){var o=document.createElement('option');o.textContent=f;sel.appendChild(o)});
+    sel.value=idx?'Inter':'Space Grotesk';
+    sel.onchange=function(){document.documentElement.style.setProperty(idx?'--fb':'--fh',"'"+sel.value+"',sans-serif")};
+  });
+  document.getElementById('dl').onclick=function(){
+    ['d1','d2'].forEach(function(id){
+      var n=document.getElementById(id).cloneNode(true),cs=getComputedStyle(document.documentElement);
+      var xml=new XMLSerializer().serializeToString(n);
+      xml=xml.replace(/var\(--([a-z0-9-]+)\)/g,function(m,k){return cs.getPropertyValue('--'+k).trim()||m});
+      xml=xml.replace('<svg ','<svg xmlns="'+NS+'" style="background:'+cur.canvas+'" ');
+      var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([xml],{type:'image/svg+xml'}));a.download=id+'.svg';a.click();
+    });
+  };
+  d1();d2();apply();
+}
+build();
+</script>
+</body>
+</html>
